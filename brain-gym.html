@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain Gym</title>
+<style>
+  :root { --text:#fff; --dim:#c9c6f5; --glass:rgba(255,255,255,.09); --line:rgba(255,255,255,.18); --good:#4dffa6; --bad:#ff5c7a; --c1:#7c5cff; --c2:#ff5fa8; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font:600 16px/1.4 "Segoe UI Variable Display","Nunito","Segoe UI",system-ui,sans-serif; color:var(--text);
+    background:radial-gradient(circle at 10% 0%,#4b2bbd 0,transparent 45%),radial-gradient(circle at 100% 20%,#c0267a 0,transparent 40%),radial-gradient(circle at 50% 110%,#0f7fa8 0,transparent 55%),#140f35; background-attachment:fixed; }
+  main { max-width:900px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { margin:0; font-size:2.4rem; font-weight:900; letter-spacing:.02em; background:linear-gradient(90deg,#ffe259,#ff5fa8,#6ee7ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { margin:0; font-size:1.5rem; }
+  p { margin:6px 0; }
+  button { font:inherit; font-weight:800; color:var(--text); background:var(--glass); border:2px solid var(--line); border-radius:16px; padding:12px 20px; cursor:pointer; box-shadow:0 5px 0 rgba(0,0,0,.3); transition:transform .1s, box-shadow .1s, filter .15s; }
+  button:hover:not(:disabled) { filter:brightness(1.18); transform:translateY(-2px); }
+  button:active:not(:disabled) { transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.3); }
+  button:focus-visible, input:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+  button.primary { background:linear-gradient(135deg,#ffe259,#ff9f43); border-color:#fff3; color:#3b1d00; font-size:1.25rem; padding:14px 38px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .stats { display:flex; gap:8px; align-items:center; }
+  .pill { background:var(--glass); border:2px solid var(--line); border-radius:99px; padding:6px 14px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .xp { height:14px; border-radius:99px; background:#0006; overflow:hidden; margin-top:12px; }
+  .xp i { display:block; height:100%; background:linear-gradient(90deg,#4dffa6,#6ee7ff,#ff5fa8); }
+  .grid-menu { display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:16px; margin-top:20px; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:6px; padding:20px 8px 14px; border-radius:26px; background:linear-gradient(150deg,var(--c1),var(--c2)); border-color:#fff4; text-shadow:0 2px 4px #0006; animation:rise .4s both; }
+  .icon { font-size:3.6rem; line-height:1.15; filter:drop-shadow(0 6px 4px #0005); }
+  .tile:hover .icon { animation:wiggle .5s; }
+  .stars { color:#ffe259; letter-spacing:3px; font-size:1.2rem; } .stars s { text-decoration:none; color:#0005; text-shadow:none; }
+  .panel { background:linear-gradient(160deg,#ffffff1f,#ffffff0a); border:2px solid var(--line); border-radius:28px; padding:22px; text-align:center; margin-top:14px; box-shadow:0 20px 50px #0006; animation:rise .3s both; }
+  .banner { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:16px; padding:10px; border-radius:20px; background:linear-gradient(135deg,var(--c1),var(--c2)); text-shadow:0 2px 4px #0006; }
+  .banner span { font-size:2rem; }
+  .steps { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:18px 0; }
+  .step { width:150px; padding:14px 8px; border-radius:20px; background:var(--glass); }
+  .step .icon { font-size:2.6rem; display:block; }
+  .hud { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .hud span { background:#0005; border-radius:99px; padding:5px 14px; font-variant-numeric:tabular-nums; }
+  .hud span:empty, .timebar:not(.on) { display:none; }
+  .timebar { height:12px; margin-top:10px; border-radius:99px; background:#0006; overflow:hidden; }
+  .timebar i { display:block; height:100%; width:100%; background:linear-gradient(90deg,#ff5c7a,#ffe259,#4dffa6); transition:width .1s linear; }
+  .big { font-size:3.4rem; font-weight:900; margin:18px 0; min-height:4.8rem; font-variant-numeric:tabular-nums; text-shadow:0 5px 0 #0005; animation:pop .25s; }
+  .row { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .answers button { min-width:130px; font-size:1.35rem; padding:18px 20px; background:var(--b); border-color:#fff5; text-shadow:0 2px 3px #0008; }
+  .answers small { opacity:.6; margin-right:8px; font-size:.8rem; }
+  .feedback { min-height:1.8em; font-size:1.3rem; font-weight:900; margin-top:14px; }
+  .good { color:var(--good); animation:pop .3s; } .bad { color:var(--bad); animation:shake .3s; }
+  .board { display:grid; gap:10px; max-width:400px; margin:18px auto; }
+  .cell { aspect-ratio:1; padding:0; font-size:1.5rem; border-radius:14px; background:linear-gradient(145deg,#5b4bd1,#33288a); touch-action:manipulation; }
+  .cell.lit { background:#ffe259; box-shadow:0 0 24px #ffe259; animation:pop .3s; } .cell.ok { background:var(--good); color:#06351f; animation:pop .3s; } .cell.no { background:var(--bad); animation:shake .3s; }
+  .pad { display:block; width:220px; height:220px; border-radius:50%; margin:18px auto; font-size:2rem; background:radial-gradient(circle at 35% 30%,#8d86c9,#3a3470); border:8px solid #fff3; box-shadow:0 12px 0 #0005; touch-action:manipulation; }
+  .shapes { display:flex; justify-content:center; gap:24px; flex-wrap:wrap; margin:20px 0; }
+  .shapes svg { width:170px; height:170px; padding:12px; border-radius:24px; background:#0005; fill:#6ee7ff; stroke:#140f35; stroke-width:.07; }
+  .shapes svg:nth-child(2) { fill:#ffb347; }
+  input[type=text] { font:inherit; font-size:1.8rem; text-align:center; text-transform:uppercase; letter-spacing:.2em; background:#0006; color:var(--text); border:2px solid var(--line); border-radius:16px; padding:10px; width:100%; max-width:320px; }
+  .letters { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:22px 0; }
+  .letters b { width:52px; height:62px; display:grid; place-items:center; font-size:2rem; border-radius:12px; color:#3b1d00; background:linear-gradient(160deg,#fff3c4,#ffc34d); box-shadow:0 6px 0 #a86a10; animation:pop .3s both; }
+  .hands button { width:150px; height:130px; font-size:2.6rem; border-radius:30px; background:#2c7be5; touch-action:manipulation; }
+  .hands button + button { background:#e5487b; }
+  .hands button.beat { background:#ffe259; color:#3b1d00; box-shadow:0 0 40px #ffe259; transform:scale(1.1); }
+  .result .stars { font-size:4rem; } .result .stars b { display:inline-block; animation:pop .5s both; }
+  .spark { position:fixed; width:10px; height:10px; border-radius:3px; pointer-events:none; z-index:9; }
+  @keyframes pop { 0% { transform:scale(.6); } 70% { transform:scale(1.12); } 100% { transform:scale(1); } }
+  @keyframes shake { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+  @keyframes wiggle { 30% { transform:rotate(-12deg) scale(1.1); } 65% { transform:rotate(10deg); } }
+  @keyframes rise { from { opacity:0; transform:translateY(16px); } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; } .spark { display:none; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+const app = document.getElementById("app");
+const KEY = "brainGymScores";
+let scores = {};
+try { scores = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+
+const rand = n => Math.floor(Math.random() * n);
+const pick = a => a[rand(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+
+/* ---------- session: owns timers and key handlers so leaving a game stops everything ---------- */
+let session = null;
+function newSession() {
+  if (session) session.end();
+  const timers = new Set();
+  let keyHandler = null;
+  const s = {
+    alive: true,
+    after(ms, fn) { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; },
+    every(ms, fn) { const t = setInterval(fn, ms); timers.add(t); return t; },
+    cancel(t) { clearTimeout(t); clearInterval(t); timers.delete(t); },
+    onKey(fn) { keyHandler = fn; },
+    key(e) { if (keyHandler) keyHandler(e); },
+    end() { s.alive = false; timers.forEach(t => { clearTimeout(t); clearInterval(t); }); timers.clear(); keyHandler = null; }
+  };
+  return (session = s);
+}
+document.addEventListener("keydown", e => { if (session && !e.repeat) session.key(e); });
+
+/* ---------- sound and sparkle effects ---------- */
+let muted = false, audio = null, pointer = null;
+document.addEventListener("pointerdown", e => pointer = [e.clientX, e.clientY], true);
+document.addEventListener("keydown", () => pointer = null, true);
+function tone(freqs, type = "triangle", step = .07) {
+  if (muted) return;
+  try {
+    audio = audio || new AudioContext();
+    freqs.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * step;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .2);
+    });
+  } catch (e) {}
+}
+function burst(x, y, count = 14, spread = 90) {
+  for (let i = 0; i < count; i++) {
+    const p = el("i", { className: "spark" });
+    p.style.cssText = `left:${x}px;top:${y}px;background:${pick(["#ffe259","#ff5fa8","#6ee7ff","#4dffa6","#a78bfa"])}`;
+    document.body.append(p);
+    const a = Math.random() * Math.PI * 2, d = spread * (.4 + Math.random());
+    const move = p.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 60}px) rotate(300deg)`, opacity: 0 }], { duration: 600 + rand(500), easing: "cubic-bezier(.2,.7,.4,1)" });
+    move.onfinish = () => p.remove();
+  }
+}
+
+/* ---------- shared helpers ---------- */
+function countdown(s, seconds, node, done, bar) {
+  const end = performance.now() + seconds * 1000;
+  node.textContent = "⏱ " + seconds;
+  bar.classList.add("on");
+  const t = s.every(100, () => {
+    const left = Math.max(0, end - performance.now());
+    node.textContent = "⏱ " + Math.ceil(left / 1000);
+    bar.firstChild.style.width = left / seconds / 10 + "%";
+    if (!left) { s.cancel(t); done(); }
+  });
+}
+function flash(node, ok, text) {
+  node.className = "feedback";
+  void node.offsetWidth; /* restart the animation */
+  node.className = "feedback " + (ok ? "good" : "bad");
+  node.textContent = text;
+  if (ok) {
+    tone([660, 990]);
+    const r = node.getBoundingClientRect();
+    burst(...(pointer || [r.left + r.width / 2, r.top]));
+  } else tone([200, 150], "square", .09);
+}
+/* HUD + play area + feedback line */
+function layout(stage) {
+  const left = el("span"), right = el("span"), area = el("div"), fb = el("p", { className: "feedback" }), bar = el("div", { className: "timebar" }, el("i"));
+  fb.setAttribute("aria-live", "polite");
+  stage.append(el("div", { className: "hud" }, left, right), bar, area, fb);
+  return { left, right, area, fb, bar };
+}
+/* timed question-and-answer loop shared by several games */
+function quiz(s, stage, finish, { seconds, next, perPoint }) {
+  const ui = layout(stage);
+  let right = 0, wrong = 0, accept = null, locked = false;
+  const score = () => ui.left.textContent = `✅ ${right}   ❌ ${wrong}`;
+  const answer = (ok, note, hold) => {
+    if (!s.alive || locked) return;
+    ok ? right++ : wrong++;
+    flash(ui.fb, ok, note || pick(ok ? ["Nice!", "Boom!", "Sharp!", "Yes!"] : ["Oops!", "Not quite", "Almost!"]));
+    score();
+    if (!hold) return ask();
+    /* keep the question on screen so the player can see why */
+    locked = true;
+    ui.area.querySelectorAll("button").forEach(b => b.disabled = true);
+    s.after(hold, () => { locked = false; ask(); });
+  };
+  const ask = () => { ui.area.replaceChildren(); accept = null; s.onKey(e => accept && accept(e)); accept = next(ui.area, answer, ui.fb); };
+  score(); ask();
+  countdown(s, seconds, ui.right, () => finish(clamp((right - wrong * 0.5) * perPoint), `${right} correct, ${wrong} wrong in ${seconds} seconds.`), ui.bar);
+}
+function choices(area, options, onPick) {
+  const named = { Red: "#e5354f", Blue: "#2c6fe5", Green: "#12945a", Yellow: "#b88a00", Yes: "#12945a", No: "#e5354f" };
+  const palette = ["#7c4dff", "#e5487b", "#0e8fb5", "#d9700f"];
+  const row = el("div", { className: "row answers" });
+  options.forEach((o, i) => {
+    const b = el("button", { onclick: () => onPick(o) }, el("small", { textContent: i + 1 }), String(o));
+    b.style.setProperty("--b", named[o] || palette[i]);
+    row.append(b);
+  });
+  area.append(row);
+  return e => { const o = options[+e.key - 1]; if (o !== undefined) onPick(o); };
+}
+
+/* ---------- the ten games ---------- */
+const GAMES = [
+{ id: "memory", ch: "Memory & Recall", name: "Grid Memory Matrix",
+  how: "Some tiles light up briefly. When they go dark, click every tile that was lit. The pattern grows each round. Three mistakes ends the game.",
+  start(s, stage, finish) {
+    const ui = layout(stage);
+    let level = 3, lives = 3, best = 0;
+    const round = () => {
+      const size = level < 6 ? 4 : level < 10 ? 5 : 6;
+      const targets = new Set(shuffle([...Array(size * size).keys()]).slice(0, level));
+      const board = el("div", { className: "board" });
+      board.style.gridTemplateColumns = `repeat(${size},1fr)`;
+      let open = false, found = 0;
+      const cells = [...Array(size * size).keys()].map(i => {
+        const c = el("button", { className: "cell" });
+        c.setAttribute("aria-label", "Tile " + (i + 1));
+        c.onclick = () => {
+          if (!open || c.disabled) return;
+          c.disabled = true;
+          if (targets.has(i)) {
+            c.classList.add("ok");
+            if (++found === level) { open = false; best = level; level++; flash(ui.fb, true, "Pattern complete!"); s.after(800, round); }
+          } else {
+            c.classList.add("no"); open = false; lives--;
+            targets.forEach(t => cells[t].classList.add("lit"));
+            flash(ui.fb, false, "Missed. The correct tiles are shown.");
+            ui.right.textContent = "❤️".repeat(lives) || "💔";
+            s.after(1400, () => lives ? round() : finish(clamp((best - 2) * 11), `Longest pattern recalled: ${best || 0} tiles.`));
+          }
+        };
+        board.append(c); return c;
+      });
+      ui.left.textContent = `🧩 ${level}`; ui.right.textContent = "❤️".repeat(lives);
+      ui.area.replaceChildren(board);
+      s.after(400, () => {
+        ui.fb.textContent = "👀 Watch…"; ui.fb.className = "feedback";
+        targets.forEach(t => cells[t].classList.add("lit"));
+        s.after(350 + level * 100, () => { targets.forEach(t => cells[t].classList.remove("lit")); open = true; ui.fb.textContent = "👉 Your turn"; });
+      });
+    };
+    round();
+  } },
+
+{ id: "focus", ch: "Focus & Attention", name: "Stroop Color Clash",
+  how: "Choose the INK COLOR of the word and ignore what the word says. Click or press 1–4. 45 seconds.",
+  start(s, stage, finish) {
+    const colors = { Red: "#ff6b6b", Blue: "#5aa2ff", Green: "#3ecf8e", Yellow: "#ffd34d" };
+    const names = Object.keys(colors);
+    quiz(s, stage, finish, { seconds: 45, perPoint: 2.5, next(area, answer) {
+      const ink = pick(names), word = Math.random() < .75 ? pick(names.filter(n => n !== ink)) : ink;
+      const w = el("div", { className: "big", textContent: word.toUpperCase() });
+      w.style.color = colors[ink];
+      area.append(w);
+      return choices(area, names, o => answer(o === ink));
+    } });
+  } },
+
+{ id: "speed", ch: "Processing Speed", name: "Go / No-Go Reflex",
+  how: "Hit the pad (or Space) as fast as you can when it turns green. Do NOT hit it when it turns red. 15 signals.",
+  start(s, stage, finish) {
+    const ui = layout(stage), pad = el("button", { className: "pad", textContent: "Wait" });
+    ui.area.append(pad);
+    const plan = shuffle([...Array(11).fill(true), ...Array(4).fill(false)]);
+    const times = []; let i = 0, errors = 0, state = "wait", since = 0, timer = null;
+    const reset = () => { state = "wait"; pad.textContent = "Wait"; pad.style.background = ""; };
+    const settle = (ok, msg) => {
+      s.cancel(timer); if (!ok) errors++;
+      flash(ui.fb, ok, msg); reset(); i++; next();
+    };
+    const next = () => {
+      ui.left.textContent = `Signal ${Math.min(i + 1, plan.length)} of ${plan.length}`; ui.right.textContent = "Errors " + errors;
+      if (i >= plan.length) {
+        const avg = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
+        return finish(avg ? clamp((700 - avg) / 4.5 - errors * 8) : 0, avg ? `Average reaction ${avg} ms with ${errors} errors.` : "No reactions recorded.");
+      }
+      timer = s.after(900 + rand(1600), () => {
+        const go = plan[i];
+        state = go ? "go" : "stop"; since = performance.now();
+        pad.textContent = go ? "🚀 GO!" : "✋ STOP"; tone([go ? 880 : 220]);
+        pad.style.background = go ? "var(--good)" : "var(--bad)";
+        timer = s.after(1000, () => settle(!go, go ? "Too slow" : "Good restraint"));
+      });
+    };
+    const hit = () => {
+      if (state === "go") { const ms = Math.round(performance.now() - since); times.push(ms); settle(true, ms + " ms"); }
+      else if (state === "stop") settle(false, "That was a stop signal");
+      else if (i < plan.length) { errors++; ui.right.textContent = "Errors " + errors; flash(ui.fb, false, "Too early"); }
+    };
+    pad.onpointerdown = hit;
+    s.onKey(e => { if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); hit(); } });
+    next();
+  } },
+
+{ id: "spatial", ch: "Spatial Awareness", name: "Mental Rotation",
+  how: "Is the second shape the first one rotated, or a mirror image of it? Click or press 1–2. 60 seconds.",
+  start(s, stage, finish) {
+    const shapes = [
+      [[1,0],[2,0],[0,1],[1,1],[1,2]], [[0,0],[0,1],[0,2],[0,3],[1,3]],
+      [[1,0],[1,1],[0,2],[1,2],[0,3]], [[0,0],[1,0],[0,1],[1,1],[0,2]], [[1,0],[0,1],[1,1],[1,2],[1,3]]];
+    const draw = (cells, mirror, turns) => {
+      let pts = cells.map(([x, y]) => [mirror ? -x : x, y]);
+      for (let t = 0; t < turns; t++) pts = pts.map(([x, y]) => [-y, x]);
+      const minX = Math.min(...pts.map(p => p[0])), minY = Math.min(...pts.map(p => p[1]));
+      const w = Math.max(...pts.map(p => p[0])) - minX + 1, h = Math.max(...pts.map(p => p[1])) - minY + 1;
+      const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", `${-(4 - w) / 2} ${-(4 - h) / 2} 4 4`);
+      pts.forEach(([x, y]) => {
+        const r = document.createElementNS(ns, "rect");
+        Object.entries({ x: x - minX, y: y - minY, width: 1, height: 1 }).forEach(([k, v]) => r.setAttribute(k, v));
+        svg.append(r);
+      });
+      return svg;
+    };
+    quiz(s, stage, finish, { seconds: 60, perPoint: 4, next(area, answer) {
+      const shape = pick(shapes), mirrored = Math.random() < .5, flip = Math.random() < .5, base = rand(4);
+      const turns = base + 1 + rand(3);
+      const first = draw(shape, flip, base);
+      area.append(el("div", { className: "shapes" }, first, draw(shape, flip !== mirrored, turns)));
+      const truth = mirrored ? "Mirrored" : "Rotated";
+      return choices(area, ["Rotated", "Mirrored"], o => {
+        if (o === truth) return answer(true);
+        /* show the proof: move a copy of the blue shape until it matches the orange one */
+        const ghost = first.cloneNode(true);
+        first.parentNode.append(ghost);
+        const move = mirrored ? `rotate(${(turns + base) % 4 * 90}deg) scaleX(-1)` : `rotate(${(turns - base) * 90}deg)`;
+        ghost.animate([{ transform: "none" }, { transform: move }], { duration: 900, delay: 300, fill: "forwards", easing: "ease-in-out" });
+        answer(false, mirrored ? "🪞 It was MIRRORED: the blue shape has to flip" : "🔄 It was ROTATED: the blue shape only has to turn", 2600);
+      });
+    } });
+  } },
+
+{ id: "logic", ch: "Logic & Problem Solving", name: "Sequence Predictor",
+  how: "Work out the rule and pick the next number. Click or press 1–4. 90 seconds.",
+  start(s, stage, finish) {
+    const rules = [
+      () => { const a = rand(20) + 1, d = rand(11) + 2; return [i => a + d * i, `add ${d} each step`]; },
+      () => { const a = rand(5) + 1, r = rand(2) + 2; return [i => a * r ** i, `multiply by ${r}`]; },
+      () => { const a = rand(6) + 1; return [i => (a + i) ** 2, "consecutive squares"]; },
+      () => { const a = rand(10) + 1, d = rand(4) + 1; return [i => a + d * i * (i + 1) / 2, `the gap grows by ${d}`]; },
+      () => { const f = [rand(5) + 1, rand(5) + 2]; for (let i = 2; i < 6; i++) f.push(f[i - 1] + f[i - 2]); return [i => f[i], "add the previous two"]; },
+      () => { const a = rand(10) + 20, u = rand(6) + 4, d = rand(3) + 1; return [i => a + Math.ceil(i / 2) * u - Math.floor(i / 2) * d, `alternately +${u} and −${d}`]; }];
+    quiz(s, stage, finish, { seconds: 90, perPoint: 8, next(area, answer) {
+      const [f, why] = pick(rules)(), truth = f(5);
+      const opts = new Set([truth]);
+      while (opts.size < 4) opts.add(truth + (rand(2) ? 1 : -1) * (rand(9) + 1));
+      area.append(el("div", { className: "big", textContent: [0,1,2,3,4].map(f).join(",  ") + ",  ?" }));
+      return choices(area, shuffle([...opts]), o => answer(o === truth, o === truth ? "" : `Last one was ${truth} (${why})`));
+    } });
+  } },
+
+{ id: "flex", ch: "Executive Function", name: "Rule Switcher",
+  how: "A letter and number pair appears. When it is in the TOP box, answer: is the number even? In the BOTTOM box, answer: is the letter a vowel? 1 = Yes, 2 = No. 60 seconds.",
+  start(s, stage, finish) {
+    quiz(s, stage, finish, { seconds: 60, perPoint: 2.5, next(area, answer) {
+      const letter = pick([..."AEIUKMRT"]), num = rand(8) + 2, top = Math.random() < .5;
+      const box = active => {
+        const b = el("div", { className: "panel big", textContent: active ? letter + " " + num : "" });
+        b.style.margin = "6px auto"; b.style.maxWidth = "220px"; b.style.minHeight = "110px";
+        return b;
+      };
+      area.append(el("p", { textContent: "🔢 Even number?" }), box(top), box(!top), el("p", { textContent: "🔤 Vowel?" }));
+      const truth = (top ? num % 2 === 0 : "AEIOU".includes(letter)) ? "Yes" : "No";
+      return choices(area, ["Yes", "No"], o => answer(o === truth));
+    } });
+  } },
+
+{ id: "language", ch: "Language & Fluency", name: "Anagram Decoder",
+  how: "Unscramble the word and press Enter. Use Skip if you are stuck. 90 seconds.",
+  start(s, stage, finish) {
+    let deck = shuffle("BRIDGE MONKEY PUZZLE JUNGLE ROCKET WINDOW PILLOW GUITAR PENCIL ZIPPER COFFEE KITTEN BUTTON LAPTOP HARBOR FOSSIL VOLUME MAGNET SADDLE TUNNEL WALNUT DOCTOR FABRIC HUNGRY OXYGEN PYTHON SYMBOL CANDLE FOREST ISLAND".split(" "));
+    let n = 0;
+    quiz(s, stage, finish, { seconds: 90, perPoint: 8, next(area, answer, fb) {
+      const word = deck[n++ % deck.length];
+      let mix = word;
+      while (mix === word) mix = shuffle([...word]).join("");
+      const input = el("input", { type: "text", maxLength: word.length, autocomplete: "off", spellcheck: false });
+      input.setAttribute("aria-label", "Your answer");
+      const form = el("form", {}, input, el("div", { className: "row" },
+        el("button", { className: "primary", textContent: "Check", type: "submit" }),
+        el("button", { textContent: "Skip", type: "button", onclick: () => answer(false, "Last word was " + word) })));
+      form.onsubmit = e => {
+        e.preventDefault();
+        if (input.value.trim().toUpperCase() === word) answer(true);
+        else if (input.value) { input.select(); flash(fb, false, "Try again"); }
+      };
+      area.append(el("div", { className: "letters" }, ...[...mix].map(c => el("b", { textContent: c }))), form);
+      input.focus();
+      return null;
+    } });
+  } },
+
+{ id: "math", ch: "Numerical Processing", name: "Speed Math",
+  how: "Solve as many sums as you can. Click or press 1–4. 60 seconds.",
+  start(s, stage, finish) {
+    quiz(s, stage, finish, { seconds: 60, perPoint: 4, next(area, answer) {
+      const op = pick(["+", "−", "×"]);
+      let a = rand(op === "×" ? 11 : 80) + 2, b = rand(op === "×" ? 11 : 60) + 2;
+      if (op === "−" && b > a) [a, b] = [b, a];
+      const truth = op === "+" ? a + b : op === "−" ? a - b : a * b;
+      const opts = new Set([truth]);
+      while (opts.size < 4) opts.add(Math.max(0, truth + (rand(2) ? 1 : -1) * pick([1, 2, 3, 10])));
+      area.append(el("div", { className: "big", textContent: `${a} ${op} ${b}` }));
+      return choices(area, shuffle([...opts]), o => answer(o === truth, o === truth ? "" : "Last answer was " + truth));
+    } });
+  } },
+
+{ id: "motor", ch: "Coordination", name: "Two-Hand Rhythm",
+  how: "Pads light up to a steady beat. Tap the lit side right on the beat: F for left, J for right (or touch the pads). The beat speeds up. 32 beats.",
+  start(s, stage, finish) {
+    const ui = layout(stage);
+    const L = el("button", { textContent: "F" }), R = el("button", { textContent: "J" });
+    ui.area.append(el("div", { className: "row hands" }, L, R));
+    const total = 32; let beat = 0, points = 0, hits = 0, current = null;
+    const press = side => {
+      if (!current || current.done) return;
+      current.done = true;
+      const off = performance.now() - current.at;
+      if (side !== current.side) return flash(ui.fb, false, "Wrong hand");
+      const q = off < 250 ? 1 : off < 400 ? .7 : .4;
+      points += q; hits++;
+      flash(ui.fb, true, q === 1 ? "Perfect" : q > .5 ? "Good" : "Late");
+    };
+    L.onpointerdown = () => press(L); R.onpointerdown = () => press(R);
+    s.onKey(e => { const k = e.key.toLowerCase(); if (k === "f") press(L); if (k === "j") press(R); });
+    const tick = () => {
+      L.classList.remove("beat"); R.classList.remove("beat");
+      if (current && !current.done) flash(ui.fb, false, "Missed");
+      if (beat >= total) return finish(clamp(points / total * 100), `${hits} of ${total} beats hit.`);
+      const gap = 950 - beat * 12;
+      current = null;
+      s.after(100, () => {
+        const side = pick([L, R]);
+        side.classList.add("beat");
+        current = { side, at: performance.now(), done: false };
+        ui.left.textContent = `Beat ${++beat} of ${total}`; ui.right.textContent = `Hits ${hits}`;
+        s.after(gap - 100, tick);
+      });
+    };
+    ui.left.textContent = "Fingers on F and J";
+    s.after(1500, tick);
+  } },
+
+{ id: "calm", ch: "Emotional Regulation", name: "Pressure Grid",
+  how: "Click 1 to 25 in order before time runs out. The remaining tiles reshuffle every few correct clicks, and a wrong click costs 3 seconds. Stay calm.",
+  start(s, stage, finish) {
+    const ui = layout(stage), board = el("div", { className: "board" });
+    board.style.gridTemplateColumns = "repeat(5,1fr)";
+    ui.area.append(board);
+    let next = 1, left = 75, mistakes = 0, order = shuffle([...Array(25)].map((_, i) => i + 1));
+    const done = () => finish(clamp((next - 1) * 3 + (next > 25 ? left : 0) - mistakes), next > 25 ? `Cleared with ${Math.ceil(left)}s to spare and ${mistakes} mistakes.` : `Reached ${next - 1} of 25 with ${mistakes} mistakes.`);
+    const hud = () => { ui.left.textContent = "Find " + Math.min(next, 25); ui.right.textContent = `Time ${Math.max(0, Math.ceil(left))}s`; };
+    const render = () => board.replaceChildren(...order.map(n => {
+      const c = el("button", { className: "cell" + (n < next ? " ok" : ""), textContent: n, disabled: n < next });
+      c.onclick = () => {
+        if (next > 25) return;
+        if (n !== next) { mistakes++; left -= 3; flash(ui.fb, false, "−3s 😮‍💨 Breathe"); return hud(); }
+        next++; c.disabled = true; c.classList.add("ok");
+        flash(ui.fb, true, "");
+        if (next > 25) return done();
+        if ((next - 1) % 5 === 0) {
+          const open = shuffle(order.filter(v => v >= next));
+          order = order.map(v => v >= next ? open.pop() : v);
+          render(); flash(ui.fb, false, "Shuffle!");
+        }
+        hud();
+      };
+      return c;
+    }));
+    render(); hud();
+    let last = performance.now();
+    s.every(100, () => { const now = performance.now(); left -= (now - last) / 1000; last = now; hud(); if (left <= 0) done(); });
+  } }
+];
+
+/* ---------- screens ---------- */
+const LOOK = {
+  memory:   ["🧩", "#7c4dff", "#c44dff", ["👀","Watch"], ["👆","Repeat"], ["❤️","3 lives"]],
+  focus:    ["🎨", "#ff4d7d", "#ff8a3d", ["🖍️","Pick the INK color"], ["🙈","Ignore the word"], ["⏱️","45 sec"]],
+  speed:    ["⚡", "#f59e0b", "#e0475b", ["🟢","Green: tap!"], ["🔴","Red: freeze!"], ["⌨️","Tap or Space"]],
+  spatial:  ["🧊", "#0891b2", "#4f46e5", ["🔄","Rotated?"], ["🪞","Or mirrored?"], ["⏱️","60 sec"]],
+  logic:    ["🔮", "#6d28d9", "#2563eb", ["🔍","Spot the rule"], ["➡️","Pick what's next"], ["⏱️","90 sec"]],
+  flex:     ["🔀", "#059669", "#0e7490", ["⬆️","Top: even number?"], ["⬇️","Bottom: vowel?"], ["⏱️","60 sec"]],
+  language: ["🔤", "#db2777", "#7c3aed", ["🔡","Unscramble"], ["⏎","Press Enter"], ["⏱️","90 sec"]],
+  math:     ["🚀", "#2563eb", "#06b6d4", ["➗","Solve"], ["🔥","Go fast"], ["⏱️","60 sec"]],
+  motor:    ["🥁", "#ea580c", "#db2777", ["👈","F = left"], ["👉","J = right"], ["🎵","Hit the beat"]],
+  calm:     ["🧘", "#0d9488", "#65a30d", ["🔢","Tap 1 to 25"], ["🌀","Tiles shuffle"], ["⚠️","Miss: −3s"]]
+};
+const starCount = v => v >= 75 ? 3 : v >= 45 ? 2 : v >= 15 ? 1 : 0;
+function stars(n) {
+  const row = el("span", { className: "stars" });
+  row.setAttribute("aria-label", n + " of 3 stars");
+  for (let i = 0; i < 3; i++) {
+    const star = el(i < n ? "b" : "s", { textContent: "★" });
+    star.style.animationDelay = i * .25 + "s";
+    row.append(star);
+  }
+  return row;
+}
+function theme(game) {
+  app.style.setProperty("--c1", LOOK[game.id][1]);
+  app.style.setProperty("--c2", LOOK[game.id][2]);
+}
+function soundButton() {
+  const b = el("button", { className: "pill", textContent: muted ? "🔇" : "🔊" });
+  b.setAttribute("aria-label", "Toggle sound");
+  b.onclick = () => { muted = !muted; b.textContent = muted ? "🔇" : "🔊"; };
+  return b;
+}
+function menu() {
+  newSession();
+  const xp = GAMES.reduce((a, g) => a + (scores[g.id] || 0), 0);
+  const earned = GAMES.reduce((a, g) => a + starCount(scores[g.id] || 0), 0);
+  const bar = el("i"); bar.style.width = xp % 100 + "%";
+  const grid = el("div", { className: "grid-menu" });
+  GAMES.forEach((g, i) => {
+    const [icon, c1, c2] = LOOK[g.id];
+    const tile = el("button", { className: "tile", onclick: () => { tone([520, 780]); intro(g); } },
+      el("span", { className: "icon", textContent: icon }),
+      el("span", { textContent: g.ch }),
+      stars(starCount(scores[g.id] || 0)));
+    tile.style.setProperty("--c1", c1); tile.style.setProperty("--c2", c2);
+    tile.style.animationDelay = i * .04 + "s";
+    grid.append(tile);
+  });
+  app.replaceChildren(
+    el("div", { className: "top" },
+      el("h1", { textContent: "🧠 BRAIN GYM" }),
+      el("div", { className: "stats" },
+        el("span", { className: "pill", textContent: `🏅 Level ${Math.floor(xp / 100) + 1}` }),
+        el("span", { className: "pill", textContent: `⭐ ${earned}/30` }),
+        soundButton())),
+    el("div", { className: "xp", title: `${xp % 100} of 100 XP to next level` }, bar),
+    grid);
+  if (xp) app.append(el("div", { className: "row" }, el("button", { textContent: "↺ Reset", onclick: () => {
+    if (confirm("Erase all best scores?")) { scores = {}; save(); menu(); }
+  } })));
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(scores)); } catch (e) {} }
+function screen(game, ...kids) {
+  theme(game);
+  const panel = el("div", { className: "panel" }, ...kids);
+  app.replaceChildren(
+    el("div", { className: "top" }, el("button", { textContent: "🏠 Home", onclick: menu }), soundButton()),
+    el("div", { className: "banner" }, el("span", { textContent: LOOK[game.id][0] }), el("h2", { textContent: game.name })),
+    panel);
+  return panel;
+}
+function intro(game) {
+  newSession();
+  const go = el("button", { className: "primary", textContent: "▶ PLAY", onclick: () => play(game) });
+  const steps = el("div", { className: "steps" }, ...LOOK[game.id].slice(3).map(([icon, label]) =>
+    el("div", { className: "step" }, el("span", { className: "icon", textContent: icon }), label)));
+  screen(game, steps, el("div", { className: "row" }, go));
+  go.focus();
+}
+function play(game) {
+  const s = newSession();
+  const stage = screen(game);
+  game.start(s, stage, (score, detail) => {
+    if (!s.alive) return;
+    s.end();
+    const record = !(game.id in scores) || score > scores[game.id];
+    if (record) { scores[game.id] = score; save(); }
+    const n = starCount(score);
+    const number = el("div", { className: "big", textContent: score });
+    const nextGame = GAMES[(GAMES.indexOf(game) + 1) % GAMES.length];
+    const panel = screen(game,
+      el("h2", { textContent: ["Keep training! 💪", "Good start! 👍", "Great job! 🎉", "Amazing! 🏆"][n] }),
+      stars(n), number,
+      el("p", { textContent: detail }),
+      el("p", { className: "good", textContent: record && score > 0 ? "🔥 NEW BEST!" : "" }),
+      el("div", { className: "row" },
+        el("button", { className: "primary", textContent: "↻ Again", onclick: () => play(game) }),
+        el("button", { textContent: `Next ${LOOK[nextGame.id][0]} ▶`, onclick: () => intro(nextGame) })));
+    panel.classList.add("result");
+    if (n >= 2) { tone([523, 659, 784, 1047], "triangle", .12); burst(innerWidth / 2, innerHeight / 3, 90, 320); }
+    else tone([440, 550]);
+  });
+}
+menu();
+</script>
+</body>
+</html>
